@@ -39,10 +39,12 @@ export function exportBusVisualChartPDF(
   doc.text(busTitle, 105, 18, { align: 'center' });
 
   // Staff and Coordinator info
+  const koord = staffList.find(s => s.role === 'koordinator');
+  const wakil = staffList.find(s => s.role === 'wakil_koordinator');
   const tl = staffList.find(s => s.role === 'tour_leader');
   const romb = rombonganList.find(r => r.bus_id === bus.id);
-  const koordinatorName = romb?.coordinator_name || staffList.find(s => s.role === 'pembimbing')?.name || '';
-  const koordinatorPhone = romb?.coordinator_phone || staffList.find(s => s.role === 'pembimbing')?.phone || '';
+  const koordinatorName = koord?.name || romb?.coordinator_name || staffList.find(s => s.role === 'pembimbing')?.name || '';
+  const koordinatorPhone = koord?.phone || romb?.coordinator_phone || staffList.find(s => s.role === 'pembimbing')?.phone || '';
   const tlName = tl?.name || '';
   const tlPhone = tl?.phone || '';
 
@@ -285,7 +287,9 @@ export function exportBusSeatChartPDF(
     .filter(s => s.role !== 'driver' && s.role !== 'door' && s.role !== 'facility')
     .map(s => {
       let roleDesc = 'Jamaah';
-      if (s.role === 'tour_leader') roleDesc = 'Tour Leader';
+      if (s.role === 'koordinator') roleDesc = 'Koordinator';
+      else if (s.role === 'wakil_koordinator') roleDesc = 'Wakil Koordinator';
+      else if (s.role === 'tour_leader') roleDesc = 'Tour Leader';
       else if (s.role === 'pembimbing') roleDesc = 'Pembimbing';
       else if (s.role === 'empty' || !s.occupant_name) roleDesc = 'KOSONG';
 

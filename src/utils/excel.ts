@@ -353,7 +353,7 @@ export function exportUnifiedFinancialToExcel(
  */
 export function exportBusManifestToExcel(bus: Bus, passengers: Jamaah[], staffList: any[] = []) {
   const staffRows = staffList.map((s, idx) => ({
-    'Tipe': s.role === 'tour_leader' ? 'TOUR LEADER' : 'PEMBIMBING',
+    'Tipe': s.role === 'koordinator' ? 'KOORDINATOR' : s.role === 'wakil_koordinator' ? 'WAKIL KOORDINATOR' : s.role === 'tour_leader' ? 'TOUR LEADER' : 'PEMBIMBING',
     'No Kursi': s.seat_number || '-',
     'Nama': s.name,
     'Telepon': s.phone || '-',

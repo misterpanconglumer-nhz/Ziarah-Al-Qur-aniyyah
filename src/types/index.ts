@@ -36,12 +36,14 @@ export interface Rombongan {
   created_at: string;
 }
 
+export type BusStaffRole = 'koordinator' | 'wakil_koordinator' | 'tour_leader' | 'pembimbing';
+
 export interface BusStaff {
   id: string;
   bus_id: string;
   name: string;
   phone?: string;
-  role: 'tour_leader' | 'pembimbing';
+  role: BusStaffRole;
   seat_number?: string;
   jamaah_id?: string; // Jika staf juga terdaftar sebagai jamaah
   notes?: string;
@@ -59,7 +61,7 @@ export interface Bus {
   staff?: BusStaff[];
 }
 
-export type SeatRole = 'empty' | 'jamaah' | 'tour_leader' | 'pembimbing' | 'driver' | 'door' | 'facility';
+export type SeatRole = 'empty' | 'jamaah' | 'tour_leader' | 'pembimbing' | 'koordinator' | 'wakil_koordinator' | 'driver' | 'door' | 'facility';
 
 export interface BusSeat {
   id: string;

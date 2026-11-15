@@ -53,7 +53,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
   // Form states Staff
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
-  const [staffRole, setStaffRole] = useState<'tour_leader' | 'pembimbing'>('tour_leader');
+  const [staffRole, setStaffRole] = useState<'koordinator' | 'wakil_koordinator' | 'tour_leader'>('koordinator');
   const [staffSeatNumber, setStaffSeatNumber] = useState('1A');
 
   const sortedBuses = useMemo(() => {
@@ -116,7 +116,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
     setSelectedBusForStaff(b);
     setStaffName('');
     setStaffPhone('');
-    setStaffRole('tour_leader');
+    setStaffRole('koordinator');
     setStaffSeatNumber('1A');
     setIsStaffModalOpen(true);
   };
@@ -428,7 +428,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
             <div className="p-4 bg-midnight text-white flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm">Petugas {selectedBusForStaff.name}</h3>
-                <p className="text-[11px] text-teal-soft">Tetapkan Tour Leader dan Pembimbing Bus</p>
+                <p className="text-[11px] text-teal-soft">Tetapkan Koordinator, Wakil Koordinator, dan Tour Leader Bus</p>
               </div>
               <button
                 onClick={() => setIsStaffModalOpen(false)}

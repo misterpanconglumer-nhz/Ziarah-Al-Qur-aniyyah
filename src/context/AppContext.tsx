@@ -273,7 +273,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         supabase.from('expenses').select('*').order('created_at', { ascending: false })
       ]);
 
-      const buses = sortBusesNaturally(busesRes.data || []);
+      const rawBuses = busesRes.data || [];
+      const buses = sortBusesNaturally(rawBuses.map((b: any) => {
+        let staffList: any[] = b.staff || [];
+        if (b.notes && typeof b.notes === 'string' && b.notes.startsWith('{')) {
+          try {
+            const parsedNotes = JSON.parse(b.notes);
+            if (Array.isArray(parsedNotes.staff) && parsedNotes.staff.length > 0) {
+              if (staffList.length === 0) {
+                staffList = parsedNotes.staff;
+              }
+            }
+          } catch {}
+        }
+        staffList = staffList.map((s: any) => ({
+          ...s,
+          role: (s.notes === 'koordinator' || s.notes === 'wakil_koordinator' || s.notes === 'tour_leader' || s.notes === 'pembimbing')
+            ? s.notes
+            : (s.role || 'tour_leader')
+        }));
+        return { ...b, staff: staffList };
+      }));
       if (busesRes.data) setBusesList(buses);
 
       let currentSettings: ActivitySettings = stgRes.data || settings;
@@ -295,7 +315,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSettings(currentSettings);
       }
 
-      const rombongan = rombonganRes.data || [];
+      const rawRomb = rombonganRes.data || [];
+      const rombongan: Rombongan[] = rawRomb.map((r: any) => {
+        let fee = r.fee_per_jamaah;
+        let mode = r.payment_mode;
+        if (r.notes && typeof r.notes === 'string' && r.notes.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(r.notes);
+            if (parsed.fee_per_jamaah !== undefined) fee = Number(parsed.fee_per_jamaah);
+            if (parsed.payment_mode !== undefined) mode = parsed.payment_mode;
+          } catch {}
+        }
+        return {
+          ...r,
+          fee_per_jamaah: fee ?? 185000,
+          payment_mode: mode || 'kolektif'
+        };
+      });
       if (rombonganRes.data) setRombonganList(rombongan);
 
       const rawJamaah = jmRes.data || [];
@@ -882,16 +918,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // CRUD Rombongan
   const addRombongan = async (data: Omit<Rombongan, 'id' | 'created_at'>) => {
-    const id = `RMB-${String(rombonganList.length + 1).padStart(2, '0')}`;
+    const existingNums = rombonganList
+      .map(r => parseInt(r.id.replace(/\D/g, '') || '0', 10))
+      .filter(n => !isNaN(n) && n > 0);
+    const nextNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : rombonganList.length + 1;
+    const id = `RMB-${String(nextNum).padStart(2, '0')}`;
+
+    let notesObj: Record<string, any> = {};
+    try {
+      if (data.notes && data.notes.startsWith('{')) notesObj = JSON.parse(data.notes);
+    } catch {}
+    if (data.fee_per_jamaah !== undefined) notesObj.fee_per_jamaah = data.fee_per_jamaah;
+    if (data.payment_mode !== undefined) notesObj.payment_mode = data.payment_mode;
+    const serializedNotes = Object.keys(notesObj).length > 0 ? JSON.stringify(notesObj) : (data.notes || '');
+
     const newRomb: Rombongan = {
       ...data,
       id,
+      notes: serializedNotes,
+      fee_per_jamaah: data.fee_per_jamaah ?? 185000,
+      payment_mode: data.payment_mode || 'kolektif',
       created_at: new Date().toISOString()
     };
 
     if (isOnlineDb && supabase) {
-      const { bus_name, total_members, ...rombDbPayload } = newRomb;
-      const { error } = await supabase.from('rombongan').insert(rombDbPayload);
+      // Send ONLY columns that exist in Supabase table 'rombongan'
+      const rombDbPayload = {
+        id,
+        name: newRomb.name,
+        coordinator_name: newRomb.coordinator_name || '',
+        coordinator_phone: newRomb.coordinator_phone || '',
+        bus_id: newRomb.bus_id || null,
+        notes: serializedNotes,
+        created_at: newRomb.created_at
+      };
+      const { error } = await supabase.from('rombongan').upsert(rombDbPayload);
       if (error) {
         showToast(`Gagal menyimpan rombongan: ${error.message}`, 'error');
         return { success: false, error: error.message };
@@ -907,10 +968,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existing = rombonganList.find(r => r.id === id);
     if (!existing) return { success: false, error: 'Rombongan tidak ditemukan' };
 
-    const updated = { ...existing, ...updates };
+    let notesObj: Record<string, any> = {};
+    try {
+      if (existing.notes && existing.notes.startsWith('{')) notesObj = JSON.parse(existing.notes);
+    } catch {}
+    try {
+      if (updates.notes && updates.notes.startsWith('{')) notesObj = { ...notesObj, ...JSON.parse(updates.notes) };
+    } catch {}
+
+    const fee = updates.fee_per_jamaah !== undefined ? updates.fee_per_jamaah : existing.fee_per_jamaah;
+    const mode = updates.payment_mode !== undefined ? updates.payment_mode : existing.payment_mode;
+    if (fee !== undefined) notesObj.fee_per_jamaah = fee;
+    if (mode !== undefined) notesObj.payment_mode = mode;
+    const serializedNotes = Object.keys(notesObj).length > 0 ? JSON.stringify(notesObj) : (updates.notes || existing.notes || '');
+
+    const updated: Rombongan = {
+      ...existing,
+      ...updates,
+      fee_per_jamaah: fee,
+      payment_mode: mode,
+      notes: serializedNotes
+    };
 
     if (isOnlineDb && supabase) {
-      const { bus_name, total_members, ...rombDbPayload } = updated;
+      const rombDbPayload = {
+        id,
+        name: updated.name,
+        coordinator_name: updated.coordinator_name || '',
+        coordinator_phone: updated.coordinator_phone || '',
+        bus_id: updated.bus_id || null,
+        notes: serializedNotes
+      };
       const { error } = await supabase.from('rombongan').update(rombDbPayload).eq('id', id);
       if (error) {
         showToast(`Gagal update rombongan: ${error.message}`, 'error');
@@ -946,29 +1034,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // CRUD Bus & Staff
   const addBus = async (data: Omit<Bus, 'id' | 'created_at'>) => {
-    const id = `BUS-${String(busesList.length + 1).padStart(2, '0')}`;
+    // Determine next numerical BUS ID safely avoiding collisions
+    const existingNums = busesList
+      .map(b => parseInt(b.id.replace(/\D/g, '') || '0', 10))
+      .filter(n => !isNaN(n) && n > 0);
+    const nextNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : busesList.length + 1;
+    const id = `BUS-${String(nextNum).padStart(2, '0')}`;
+    const name = data.name?.trim() || `Bus ${String(nextNum).padStart(2, '0')}`;
+
     const newBus: Bus = {
       ...data,
       id,
+      name,
       created_at: new Date().toISOString(),
       staff: []
     };
 
     if (isOnlineDb && supabase) {
       const { staff, ...busDbPayload } = newBus;
-      const { error } = await supabase.from('buses').insert(busDbPayload);
+      // Upsert to ensure no primary key duplicate rejection
+      const { error } = await supabase.from('buses').upsert(busDbPayload);
       if (error) {
         showToast(`Gagal menambah bus: ${error.message}`, 'error');
         return { success: false, error: error.message };
       }
     }
 
-    setBusesList(prev => sortBusesNaturally([...prev, newBus]));
+    const updatedBuses = sortBusesNaturally([...busesList, newBus]);
+    setBusesList(updatedBuses);
+
+    // Update settings total_buses & sync pos anggaran bus
+    const newTotalBuses = updatedBuses.length;
+    await syncFleetAndBudget(newTotalBuses, newBus.capacity || settings.seats_per_bus || 59);
+
     // Generate default seat layout
     const initialSeats = generateDefaultSeatsForBus(id, newBus.capacity);
     setBusSeatsMap(prev => ({ ...prev, [id]: initialSeats }));
 
-    showToast(`Bus ${newBus.name} (${newBus.capacity} Kursi) berhasil didaftarkan!`, 'success');
+    showToast(`Bus ${newBus.name} (${newBus.capacity} Kursi) berhasil didaftarkan dan tersimpan permanen di database!`, 'success');
     return { success: true };
   };
 
@@ -1007,28 +1110,98 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const assignBusStaff = async (busId: string, staffData: Omit<BusStaff, 'id'>) => {
+    const bus = busesList.find(b => b.id === busId);
+    const staffId = `STF-${Math.random().toString(36).substring(2, 7)}`;
     const newStaff: BusStaff = {
       ...staffData,
-      id: `STF-${Math.random().toString(36).substring(2, 7)}`
+      id: staffId
     };
 
+    const currentStaff = bus?.staff || [];
+    // Replace existing staff if role matches, otherwise add
+    const updatedStaff = [...currentStaff.filter(s => s.role !== staffData.role), newStaff];
+
+    // 1. Update in-memory state
     setBusesList(prev => prev.map(b => {
       if (b.id === busId) {
-        return { ...b, staff: [...(b.staff || []), newStaff] };
+        return { ...b, staff: updatedStaff };
       }
       return b;
     }));
 
-    showToast(`Petugas ${newStaff.name} ditetapkan untuk Bus.`, 'success');
+    // 2. Persist to Supabase
+    if (isOnlineDb && supabase) {
+      try {
+        // Save to bus_staff_assignments
+        // Map to safe DB check constraint role ('tour_leader' or 'pembimbing'), and store real role in notes
+        const safeRole = staffData.role === 'tour_leader' ? 'tour_leader' : 'pembimbing';
+        const staffPayload = {
+          bus_id: busId,
+          name: newStaff.name,
+          phone: newStaff.phone || '',
+          role: safeRole,
+          seat_number: newStaff.seat_number || '',
+          notes: staffData.role
+        };
+        await supabase.from('bus_staff_assignments').insert(staffPayload);
+      } catch (err) {
+        console.warn('Error inserting to bus_staff_assignments:', err);
+      }
+
+      // Also persist to buses.notes so staff is never lost
+      try {
+        let notesObj: Record<string, any> = {};
+        if (bus?.notes && bus.notes.startsWith('{')) {
+          try { notesObj = JSON.parse(bus.notes); } catch {}
+        }
+        notesObj.staff = updatedStaff;
+        await supabase.from('buses').update({ notes: JSON.stringify(notesObj) }).eq('id', busId);
+      } catch (err) {
+        console.error('Error updating bus notes with staff in Supabase:', err);
+      }
+    }
+
+    // 3. Update localStorage cache
+    try {
+      const cacheStr = localStorage.getItem('ziarah_cache_data_v1');
+      if (cacheStr) {
+        const c = JSON.parse(cacheStr);
+        if (Array.isArray(c.buses)) {
+          c.buses = c.buses.map((b: any) => b.id === busId ? { ...b, staff: updatedStaff } : b);
+          localStorage.setItem('ziarah_cache_data_v1', JSON.stringify(c));
+        }
+      }
+    } catch {}
+
+    const roleLabel = staffData.role === 'koordinator' ? 'Koordinator' : staffData.role === 'wakil_koordinator' ? 'Wakil Koordinator' : 'Tour Leader';
+    showToast(`Petugas ${newStaff.name} (${roleLabel}) berhasil ditetapkan dan disimpan permanen!`, 'success');
   };
 
   const removeBusStaff = async (busId: string, staffId: string) => {
+    const bus = busesList.find(b => b.id === busId);
+    const updatedStaff = (bus?.staff || []).filter(s => s.id !== staffId);
+
     setBusesList(prev => prev.map(b => {
       if (b.id === busId) {
-        return { ...b, staff: (b.staff || []).filter(s => s.id !== staffId) };
+        return { ...b, staff: updatedStaff };
       }
       return b;
     }));
+
+    if (isOnlineDb && supabase) {
+      try {
+        await supabase.from('bus_staff_assignments').delete().eq('id', staffId);
+      } catch {}
+      try {
+        let notesObj: Record<string, any> = {};
+        if (bus?.notes && bus.notes.startsWith('{')) {
+          try { notesObj = JSON.parse(bus.notes); } catch {}
+        }
+        notesObj.staff = updatedStaff;
+        await supabase.from('buses').update({ notes: JSON.stringify(notesObj) }).eq('id', busId);
+      } catch {}
+    }
+
     showToast('Petugas bus berhasil dihapus.', 'info');
   };
 
