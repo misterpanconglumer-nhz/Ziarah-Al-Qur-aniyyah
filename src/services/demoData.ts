@@ -49,7 +49,7 @@ export const DEMO_BUSES: Bus[] = [
         bus_id: 'BUS-01',
         name: 'KH. Mahmud Syakir, Lc.',
         phone: '081234567802',
-        role: 'pembimbing',
+        role: 'koordinator',
         seat_number: '1B'
       }
     ]
@@ -77,7 +77,7 @@ export const DEMO_BUSES: Bus[] = [
         bus_id: 'BUS-02',
         name: 'Ustadzah Hj. Maryam Hasanah',
         phone: '081234567804',
-        role: 'pembimbing',
+        role: 'koordinator',
         seat_number: '1B'
       }
     ]
@@ -540,7 +540,7 @@ export function generateDefaultSeatsForBus(busId: string, capacity: number = 59)
   
   // Row 1: Col 1 is Driver, Col 5 is Front Door
   // Col 2: Tour Leader seat
-  // Col 4: Pembimbing seat
+  // Col 4: Koordinator seat
   seats.push({
     id: `${busId}-R1-C1`,
     bus_id: busId,
@@ -566,8 +566,8 @@ export function generateDefaultSeatsForBus(busId: string, capacity: number = 59)
     seat_number: 'PB',
     row_num: 1,
     col_num: 4,
-    role: 'pembimbing',
-    occupant_role_label: 'Pembimbing'
+    role: 'koordinator',
+    occupant_role_label: 'Koordinator'
   });
   seats.push({
     id: `${busId}-R1-C5`,

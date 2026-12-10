@@ -53,7 +53,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
   // Form states Staff
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
-  const [staffRole, setStaffRole] = useState<'koordinator' | 'wakil_koordinator' | 'tour_leader'>('koordinator');
+  const [staffRole, setStaffRole] = useState<'tour_leader' | 'koordinator' | 'wakil_koordinator'>('tour_leader');
   const [staffSeatNumber, setStaffSeatNumber] = useState('1A');
 
   const sortedBuses = useMemo(() => {
@@ -116,7 +116,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
     setSelectedBusForStaff(b);
     setStaffName('');
     setStaffPhone('');
-    setStaffRole('koordinator');
+    setStaffRole('tour_leader');
     setStaffSeatNumber('1A');
     setIsStaffModalOpen(true);
   };
@@ -151,7 +151,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
             <span>Armada Bus & Petugas</span>
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
-            Kelola unit bus, kapasitas kursi, serta penugasan TL & Pembimbing.
+            Kelola unit bus, kapasitas kursi, serta penugasan TL, Koordinator & Wakil Koordinator.
           </p>
         </div>
 
@@ -170,7 +170,8 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
           const passengers = jamaahList.filter(j => j.bus_id === bus.id);
           const staff = bus.staff || [];
           const tl = staff.find(s => s.role === 'tour_leader');
-          const pembimbingList = staff.filter(s => s.role === 'pembimbing');
+          const koordinatorList = staff.filter(s => s.role === 'koordinator');
+          const wakilList = staff.filter(s => s.role === 'wakil_koordinator');
           const totalOccupants = passengers.length + staff.length;
           const remainingSeats = Math.max(0, bus.capacity - totalOccupants);
           const percentFilled = bus.capacity > 0 ? Math.round((totalOccupants / bus.capacity) * 100) : 0;
@@ -241,7 +242,11 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
                   </span>
                   <span className="text-slate-300">•</span>
                   <span className="truncate">
-                    <strong className="text-slate-400 text-[9px]">PB:</strong> {pembimbingList.length > 0 ? pembimbingList.map(p => p.name).join(', ') : '-'}
+                    <strong className="text-slate-400 text-[9px]">KOR:</strong> {koordinatorList.length > 0 ? koordinatorList.map(p => p.name).join(', ') : '-'}
+                  </span>
+                  <span className="text-slate-300">•</span>
+                  <span className="truncate">
+                    <strong className="text-slate-400 text-[9px]">WKL:</strong> {wakilList.length > 0 ? wakilList.map(p => p.name).join(', ') : '-'}
                   </span>
                 </div>
                 <button
@@ -428,7 +433,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
             <div className="p-4 bg-midnight text-white flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm">Petugas {selectedBusForStaff.name}</h3>
-                <p className="text-[11px] text-teal-soft">Tetapkan Koordinator, Wakil Koordinator, dan Tour Leader Bus</p>
+                <p className="text-[11px] text-teal-soft">Tetapkan Tour Leader, Koordinator & Wakil Koordinator</p>
               </div>
               <button
                 onClick={() => setIsStaffModalOpen(false)}
@@ -459,7 +464,7 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-midnight">{s.name}</span>
                             <span className="px-1.5 py-0.5 bg-teal-soft/20 text-teal-deep text-[10px] font-bold rounded">
-                              {s.role === 'tour_leader' ? 'Tour Leader' : 'Pembimbing'}
+                              {s.role === 'tour_leader' ? 'Tour Leader' : s.role === 'koordinator' ? 'Koordinator' : 'Wakil Koordinator'}
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-500 font-mono">
@@ -510,7 +515,8 @@ export const BusView: React.FC<BusViewProps> = ({ onNavigateToSeats }) => {
                       className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-soft/40"
                     >
                       <option value="tour_leader">Tour Leader (TL)</option>
-                      <option value="pembimbing">Pembimbing Ibadah</option>
+                      <option value="koordinator">Koordinator</option>
+                      <option value="wakil_koordinator">Wakil Koordinator</option>
                     </select>
                   </div>
 

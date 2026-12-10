@@ -124,8 +124,8 @@ export const SeatEditorView: React.FC<SeatEditorViewProps> = ({ initialBusId }) 
     return rombonganList.find(r => r.bus_id === selectedBus?.id);
   }, [rombonganList, selectedBus]);
 
-  const koordinatorName = rombonganBus?.coordinator_name || (selectedBus?.staff || []).find(s => s.role === 'pembimbing')?.name || '';
-  const koordinatorPhone = rombonganBus?.coordinator_phone || (selectedBus?.staff || []).find(s => s.role === 'pembimbing')?.phone || '';
+  const koordinatorName = rombonganBus?.coordinator_name || (selectedBus?.staff || []).find(s => s.role === 'koordinator')?.name || '';
+  const koordinatorPhone = rombonganBus?.coordinator_phone || (selectedBus?.staff || []).find(s => s.role === 'koordinator')?.phone || '';
   const tlName = tlStaff?.name || '';
   const tlPhone = tlStaff?.phone || '';
 
@@ -318,7 +318,7 @@ export const SeatEditorView: React.FC<SeatEditorViewProps> = ({ initialBusId }) 
   };
 
   const handleAssignPerson = async (
-    person: Jamaah | { id: string; name: string; role: 'tour_leader' | 'pembimbing' },
+    person: Jamaah | { id: string; name: string; role: 'tour_leader' | 'koordinator' | 'wakil_koordinator' },
     allowMove: boolean = false
   ) => {
     if (!selectedSeat || !selectedBus) return;
@@ -1033,16 +1033,16 @@ export const SeatEditorView: React.FC<SeatEditorViewProps> = ({ initialBusId }) 
 
                   <button
                     onClick={() => {
-                      const pb = (selectedBus?.staff || []).find(s => s.role === 'pembimbing');
+                      const kor = (selectedBus?.staff || []).find(s => s.role === 'koordinator');
                       handleAssignPerson({
-                        id: pb ? pb.id : `PB-${selectedBus?.id}`,
-                        name: pb ? pb.name : 'Pembimbing Ibadah',
-                        role: 'pembimbing'
+                        id: kor ? kor.id : `KOR-${selectedBus?.id}`,
+                        name: kor ? kor.name : 'Koordinator',
+                        role: 'koordinator'
                       });
                     }}
                     className="flex-1 py-2 px-3 bg-teal-deep text-white text-xs font-bold rounded-xl hover:bg-teal-700 transition"
                   >
-                    Pembimbing (PB)
+                    Koordinator
                   </button>
                 </div>
               </div>
@@ -1702,7 +1702,8 @@ export const SeatEditorView: React.FC<SeatEditorViewProps> = ({ initialBusId }) 
                 >
                   <option value="empty">Kursi Penumpang / Jamaah</option>
                   <option value="tour_leader">Kursi Tour Leader (TL)</option>
-                  <option value="pembimbing">Kursi Pembimbing (PB)</option>
+                  <option value="koordinator">Kursi Koordinator</option>
+                  <option value="wakil_koordinator">Kursi Wakil Koordinator</option>
                   <option value="door">Pintu Keluar / Masuk</option>
                   <option value="driver">Posisi Sopir</option>
                 </select>

@@ -107,7 +107,7 @@ interface AppContextType {
 
   // Seat Assignments & Bus Layout (Row & Column)
   getSeatsForBus: (busId: string) => BusSeat[];
-  assignSeat: (busId: string, seatNumber: string, occupantId: string, occupantName: string, role?: 'jamaah' | 'tour_leader' | 'pembimbing', options?: { allowMove?: boolean }) => Promise<{ success: boolean; error?: string; existingBusName?: string; existingSeatNumber?: string }>;
+  assignSeat: (busId: string, seatNumber: string, occupantId: string, occupantName: string, role?: 'jamaah' | 'tour_leader' | 'koordinator' | 'wakil_koordinator', options?: { allowMove?: boolean }) => Promise<{ success: boolean; error?: string; existingBusName?: string; existingSeatNumber?: string }>;
   freeSeat: (busId: string, seatNumber: string) => Promise<{ success: boolean; error?: string }>;
   saveCustomBusLayout: (busId: string, seats: BusSeat[]) => Promise<void>;
   updateBusLayoutDimensions: (busId: string, totalRows: number, totalCols: number) => Promise<{ success: boolean; newSeatsCount: number }>;
@@ -1221,7 +1221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     seatNumber: string,
     occupantId: string,
     occupantName: string,
-    role: 'jamaah' | 'tour_leader' | 'pembimbing' = 'jamaah',
+    role: 'jamaah' | 'tour_leader' | 'koordinator' | 'wakil_koordinator' = 'jamaah',
     options?: { allowMove?: boolean }
   ) => {
     const currentSeats = getSeatsForBus(busId);
@@ -1293,7 +1293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           role,
           occupant_id: occupantId,
           occupant_name: occupantName,
-          occupant_role_label: role === 'tour_leader' ? 'Tour Leader' : role === 'pembimbing' ? 'Pembimbing' : 'Jamaah'
+          occupant_role_label: role === 'tour_leader' ? 'Tour Leader' : role === 'koordinator' ? 'Koordinator' : role === 'wakil_koordinator' ? 'Wakil Koordinator' : 'Jamaah'
         };
       }
       return seat;
@@ -1311,7 +1311,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           role,
           occupant_id: occupantId,
           occupant_name: occupantName,
-          occupant_role_label: role === 'tour_leader' ? 'Tour Leader' : role === 'pembimbing' ? 'Pembimbing' : 'Jamaah'
+          occupant_role_label: role === 'tour_leader' ? 'Tour Leader' : role === 'koordinator' ? 'Koordinator' : role === 'wakil_koordinator' ? 'Wakil Koordinator' : 'Jamaah'
         }
       ];
     }
@@ -1478,10 +1478,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         seat_number: 'PB',
         row_num: 1,
         col_num: totalCols - 1,
-        role: pbExisting?.role || 'pembimbing',
+        role: pbExisting?.role || 'koordinator',
         occupant_id: pbExisting?.occupant_id,
         occupant_name: pbExisting?.occupant_name,
-        occupant_role_label: pbExisting?.occupant_role_label || 'Pembimbing'
+        occupant_role_label: pbExisting?.occupant_role_label || 'Koordinator'
       });
     }
 

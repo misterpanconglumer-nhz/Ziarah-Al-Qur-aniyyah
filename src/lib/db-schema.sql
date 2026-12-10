@@ -67,13 +67,13 @@ VALUES
   ('RMB-04', 'Remaja Masjid Nurul Huda', 'Fikri Haikal', '087788990011', 'BUS-02', 'Pengurus remaja masjid')
 ON CONFLICT (id) DO NOTHING;
 
--- 5. BUS STAFF ASSIGNMENTS (Tour Leader & Pembimbing per Bus)
+-- 5. BUS STAFF ASSIGNMENTS (Tour Leader, Koordinator & Wakil Koordinator per Bus)
 CREATE TABLE IF NOT EXISTS bus_staff_assignments (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   bus_id TEXT NOT NULL REFERENCES buses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   phone TEXT,
-  role TEXT NOT NULL CHECK (role IN ('tour_leader', 'pembimbing')),
+  role TEXT NOT NULL CHECK (role IN ('tour_leader', 'koordinator', 'wakil_koordinator')),
   seat_number TEXT,
   notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
@@ -83,9 +83,9 @@ CREATE TABLE IF NOT EXISTS bus_staff_assignments (
 INSERT INTO bus_staff_assignments (bus_id, name, phone, role, seat_number)
 VALUES
   ('BUS-01', 'Ust. M. Farhan Assegaf', '081234567801', 'tour_leader', 'TL'),
-  ('BUS-01', 'KH. Mahmud Syakir, Lc.', '081234567802', 'pembimbing', 'PB'),
+  ('BUS-01', 'KH. Mahmud Syakir, Lc.', '081234567802', 'koordinator', 'PB'),
   ('BUS-02', 'Ust. Bambang Hidayat', '081234567803', 'tour_leader', 'TL'),
-  ('BUS-02', 'Ustadzah Hj. Maryam Hasanah', '081234567804', 'pembimbing', 'PB')
+  ('BUS-02', 'Ustadzah Hj. Maryam Hasanah', '081234567804', 'koordinator', 'PB')
 ON CONFLICT DO NOTHING;
 
 -- 6. BUS LAYOUT & SEATS CONFIGURATION
@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS bus_seats (
   seat_number TEXT NOT NULL,
   row_num INTEGER NOT NULL,
   col_num INTEGER NOT NULL,
-  role TEXT NOT NULL DEFAULT 'empty' CHECK (role IN ('empty', 'jamaah', 'tour_leader', 'pembimbing', 'driver', 'door', 'facility')),
+  role TEXT NOT NULL DEFAULT 'empty' CHECK (role IN ('empty', 'jamaah', 'tour_leader', 'koordinator', 'wakil_koordinator', 'driver', 'door', 'facility')),
   occupant_id TEXT,
   occupant_name TEXT,
   occupant_role_label TEXT,

@@ -33,8 +33,8 @@ export function generateBusChartCanvas(
   // Staff and Coordinator info
   const tl = staffList.find(s => s.role === 'tour_leader');
   const romb = rombonganList.find(r => r.bus_id === bus.id);
-  const koordinatorName = romb?.coordinator_name || staffList.find(s => s.role === 'pembimbing')?.name || '';
-  const koordinatorPhone = romb?.coordinator_phone || staffList.find(s => s.role === 'pembimbing')?.phone || '';
+  const koordinatorName = romb?.coordinator_name || staffList.find(s => s.role === 'koordinator')?.name || '';
+  const koordinatorPhone = romb?.coordinator_phone || staffList.find(s => s.role === 'koordinator')?.phone || '';
   const tlName = tl?.name || '';
   const tlPhone = tl?.phone || '';
 

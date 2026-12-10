@@ -43,8 +43,8 @@ export function exportBusVisualChartPDF(
   const wakil = staffList.find(s => s.role === 'wakil_koordinator');
   const tl = staffList.find(s => s.role === 'tour_leader');
   const romb = rombonganList.find(r => r.bus_id === bus.id);
-  const koordinatorName = koord?.name || romb?.coordinator_name || staffList.find(s => s.role === 'pembimbing')?.name || '';
-  const koordinatorPhone = koord?.phone || romb?.coordinator_phone || staffList.find(s => s.role === 'pembimbing')?.phone || '';
+  const koordinatorName = romb?.coordinator_name || staffList.find(s => s.role === 'koordinator')?.name || '';
+  const koordinatorPhone = romb?.coordinator_phone || staffList.find(s => s.role === 'koordinator')?.phone || '';
   const tlName = tl?.name || '';
   const tlPhone = tl?.phone || '';
 
@@ -272,10 +272,11 @@ export function exportBusSeatChartPDF(
 
   doc.setFont('helvetica', 'normal');
   const tl = staffList.find(s => s.role === 'tour_leader');
-  const pembimbing = staffList.filter(s => s.role === 'pembimbing').map(p => p.name).join(', ');
+  const koordinator = staffList.filter(s => s.role === 'koordinator').map(p => p.name).join(', ');
+  const wakilKoordinator = staffList.filter(s => s.role === 'wakil_koordinator').map(p => p.name).join(', ');
 
   doc.text(`• Tour Leader: ${tl ? `${tl.name} (${tl.phone || '-'})` : 'Belum Ditentukan'}`, 18, 44);
-  doc.text(`• Pembimbing: ${pembimbing || 'Belum Ditentukan'}`, 105, 44);
+  doc.text(`• Koordinator: ${koordinator || 'Belum Ditentukan'}`, 105, 44);
 
   // Table of Passengers and Seat Mapping
   const sortedSeats = [...seats].sort((a, b) => {
@@ -287,10 +288,9 @@ export function exportBusSeatChartPDF(
     .filter(s => s.role !== 'driver' && s.role !== 'door' && s.role !== 'facility')
     .map(s => {
       let roleDesc = 'Jamaah';
-      if (s.role === 'koordinator') roleDesc = 'Koordinator';
+      if (s.role === 'tour_leader') roleDesc = 'Tour Leader';
+      else if (s.role === 'koordinator') roleDesc = 'Koordinator';
       else if (s.role === 'wakil_koordinator') roleDesc = 'Wakil Koordinator';
-      else if (s.role === 'tour_leader') roleDesc = 'Tour Leader';
-      else if (s.role === 'pembimbing') roleDesc = 'Pembimbing';
       else if (s.role === 'empty' || !s.occupant_name) roleDesc = 'KOSONG';
 
       return [

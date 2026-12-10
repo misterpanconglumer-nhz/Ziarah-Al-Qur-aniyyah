@@ -353,7 +353,7 @@ export function exportUnifiedFinancialToExcel(
  */
 export function exportBusManifestToExcel(bus: Bus, passengers: Jamaah[], staffList: any[] = []) {
   const staffRows = staffList.map((s, idx) => ({
-    'Tipe': s.role === 'koordinator' ? 'KOORDINATOR' : s.role === 'wakil_koordinator' ? 'WAKIL KOORDINATOR' : s.role === 'tour_leader' ? 'TOUR LEADER' : 'PEMBIMBING',
+    'Tipe': s.role === 'tour_leader' ? 'TOUR LEADER' : s.role === 'koordinator' ? 'KOORDINATOR' : 'WAKIL KOORDINATOR',
     'No Kursi': s.seat_number || '-',
     'Nama': s.name,
     'Telepon': s.phone || '-',
@@ -612,7 +612,7 @@ export async function parseSeatAssignmentsExcel(file: File): Promise<{ seatNumbe
             seatNumber = `SEAT ${parseInt(numMatch[0], 10)}`;
           } else if (seatRaw.toUpperCase().includes('TL') || seatRaw.toUpperCase().includes('TOUR')) {
             seatNumber = 'TL';
-          } else if (seatRaw.toUpperCase().includes('PB') || seatRaw.toUpperCase().includes('PEMBIMBING')) {
+          } else if (seatRaw.toUpperCase().includes('PB') || seatRaw.toUpperCase().includes('PEMBIMBING') || seatRaw.toUpperCase().includes('KOORDINATOR') || seatRaw.toUpperCase().includes('KOR')) {
             seatNumber = 'PB';
           }
 
