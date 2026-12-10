@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Rombongan, RombonganPaymentTransaction, Jamaah } from '../types';
 import { formatRupiah, formatDateId } from '../utils/formatters';
+import { exportRombonganDetailPDF } from '../utils/pdf';
 import { 
   X, 
   Wallet, 
@@ -22,7 +23,8 @@ import {
   UserCheck,
   Building2,
   Layers,
-  ArrowDownRight
+  ArrowDownRight,
+  Printer
 } from 'lucide-react';
 
 interface RombonganPaymentDetailModalProps {
@@ -168,6 +170,16 @@ export const RombonganPaymentDetailModal: React.FC<RombonganPaymentDetailModalPr
     if (!deletingPaymentId) return;
     await deleteRombonganPayment(deletingPaymentId);
     setDeletingPaymentId(null);
+  };
+
+  const handlePrint = () => {
+    exportRombonganDetailPDF(
+      rombongan,
+      summary,
+      members,
+      coordinatorPayments,
+      assignedBus?.name
+    );
   };
 
   // WhatsApp Message Generator
@@ -611,12 +623,22 @@ export const RombonganPaymentDetailModal: React.FC<RombonganPaymentDetailModalPr
           <span className="text-xs text-slate-500 font-medium hidden sm:inline">
             Ziarah Akbar 2027 • Sistem Pembayaran Kolektif Terpadu
           </span>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition shadow-xs ml-auto"
-          >
-            Tutup
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-1.5 px-4 py-2 bg-teal-deep hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition shadow-xs"
+              title="Unduh PDF Rincian Pembayaran Rombongan"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print / Unduh PDF</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl transition shadow-xs"
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { Bus, BusSeat, Jamaah, BusStaff, Rombongan, RombonganFinancialSummary, PaymentReceipt } from '../types';
+import { Bus, BusSeat, Jamaah, BusStaff, Rombongan, RombonganFinancialSummary, RombonganPaymentTransaction, PaymentReceipt } from '../types';
 import { formatRupiah, formatDateId } from './formatters';
 import { OFFICIAL_LOGO_BASE64 } from '../assets/logoBase64';
 import { OFFICIAL_SIGNATURE_BASE64 } from '../assets/signatureBase64';
@@ -816,4 +816,226 @@ export function exportPaymentReceiptPDF(receipt: PaymentReceipt) {
   const cleanFileName = `Kwitansi_${receipt.receipt_number}_${receipt.participant_name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
   doc.save(cleanFileName);
 
+}
+
+/**
+ * Export Rincian Pembayaran Rombongan (Rekapitulasi Lengkap) — Format A4 Portrait
+ */
+export function exportRombonganDetailPDF(
+  rombongan: Rombongan,
+  summary: RombonganFinancialSummary,
+  members: Jamaah[],
+  coordinatorPayments: RombonganPaymentTransaction[],
+  busName?: string
+) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const pageW = 210;
+  const marginL = 14;
+  const marginR = 14;
+  const contentW = pageW - marginL - marginR;
+  const printDate = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  // ── HEADER ──────────────────────────────────────────────────────────────────
+  try { doc.addImage(OFFICIAL_LOGO_BASE64, 'PNG', marginL, 7, 18, 18); } catch (_) {}
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(15, 23, 42);
+  doc.text('RINCIAN PEMBAYARAN ROMBONGAN', pageW / 2, 13, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text("Ziarah Akbar Al-Qur'aniyyah 2027 \u2022 Pondok Pesantren Al-Qur'aniyyah", pageW / 2, 18.5, { align: 'center' });
+  doc.text('Dicetak: ' + printDate, pageW / 2, 23, { align: 'center' });
+
+  doc.setDrawColor(20, 184, 166);
+  doc.setLineWidth(0.8);
+  doc.line(marginL, 27, pageW - marginR, 27);
+
+  // ── INFO ROMBONGAN ───────────────────────────────────────────────────────────
+  let y = 33;
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(marginL, y - 4, contentW, 24, 2, 2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(rombongan.name, marginL + 4, y + 1);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('ID Rombongan  : ' + rombongan.id, marginL + 4, y + 7);
+  doc.text('Koordinator   : ' + (rombongan.coordinator_name || '-'), marginL + 4, y + 12);
+  doc.text('No. HP        : ' + (rombongan.coordinator_phone || '-'), marginL + 4, y + 17);
+  doc.text('Alokasi Bus   : ' + (busName || 'Belum Ditentukan'), pageW / 2 + 4, y + 7);
+  doc.text('Total Jamaah  : ' + summary.totalMembers + ' Orang', pageW / 2 + 4, y + 12);
+  doc.text('Status        : ' + summary.paymentStatus, pageW / 2 + 4, y + 17);
+  y += 28;
+
+  // ── RINGKASAN 6 BOX ──────────────────────────────────────────────────────────
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('RINGKASAN REKAPITULASI PEMBAYARAN', marginL, y);
+  y += 4;
+
+  const boxW = (contentW - 10) / 3;
+  const boxH = 16;
+  const validKoord = coordinatorPayments.filter(function(p) { return p.status === 'valid'; }).length;
+  const boxes = [
+    { label: 'Total Tagihan', value: formatRupiah(summary.totalBill), sub: summary.totalMembers + ' Jamaah', r: 15, g: 23, b: 42 },
+    { label: 'Bayar Langsung (Ind)', value: formatRupiah(summary.individualPaid), sub: 'Oleh jamaah', r: 2, g: 132, b: 199 },
+    { label: 'Setoran Koordinator', value: formatRupiah(summary.coordinatorPaid), sub: validKoord + 'x setoran', r: 15, g: 118, b: 110 },
+    { label: 'Total Diterima', value: formatRupiah(summary.totalPaid), sub: 'Indiv + Koord', r: 5, g: 150, b: 105 },
+    { label: 'Sisa Tagihan', value: summary.remainingBill === 0 ? 'LUNAS' : formatRupiah(summary.remainingBill), sub: summary.remainingBill === 0 ? 'Lunas 100%' : 'Kekurangan', r: summary.remainingBill === 0 ? 5 : 220, g: summary.remainingBill === 0 ? 150 : 38, b: summary.remainingBill === 0 ? 105 : 38 },
+    { label: '% Pelunasan', value: summary.percentagePaid + '%', sub: 'Dari total tagihan', r: 15, g: 23, b: 42 },
+  ];
+
+  boxes.forEach(function(box, i) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const bx = marginL + col * (boxW + 2.5);
+    const by = y + row * (boxH + 2.5);
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(bx, by, boxW, boxH, 2, 2, 'FD');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(box.label, bx + 3, by + 5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(box.r, box.g, box.b);
+    doc.text(box.value, bx + 3, by + 11);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(148, 163, 184);
+    doc.text(box.sub, bx + 3, by + 15);
+  });
+
+  y += boxH * 2 + 2.5 * 2 + 6;
+
+  // ── TABEL ANGGOTA JAMAAH ─────────────────────────────────────────────────────
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('DAFTAR ANGGOTA JAMAAH & STATUS PEMBAYARAN', marginL, y);
+  y += 2;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: marginL, right: marginR },
+    head: [[
+      { content: 'No', styles: { halign: 'center', cellWidth: 8 } },
+      { content: 'Nama Jamaah', styles: { cellWidth: 55 } },
+      { content: 'ID & Telepon', styles: { cellWidth: 42 } },
+      { content: 'Tagihan', styles: { halign: 'right', cellWidth: 28 } },
+      { content: 'Dibayar', styles: { halign: 'right', cellWidth: 28 } },
+      { content: 'Sisa', styles: { halign: 'right', cellWidth: 20 } },
+      { content: 'Status', styles: { halign: 'center', cellWidth: 20 } },
+    ]],
+    body: members.map(function(j, idx) {
+      return [
+        { content: String(idx + 1), styles: { halign: 'center' } },
+        { content: j.name },
+        { content: j.id + '\n' + (j.phone || '-') },
+        { content: formatRupiah(j.bill_amount), styles: { halign: 'right' } },
+        { content: formatRupiah(j.total_paid), styles: { halign: 'right' } },
+        { content: j.remaining_amount === 0 ? 'Rp 0' : formatRupiah(j.remaining_amount), styles: { halign: 'right', textColor: j.remaining_amount === 0 ? [5, 150, 105] : [220, 38, 38] } },
+        { content: j.payment_status, styles: { halign: 'center', textColor: j.payment_status === 'Lunas' ? [5, 150, 105] : j.payment_status === 'Cicilan' ? [161, 98, 7] : [220, 38, 38] } },
+      ];
+    }),
+    foot: [[
+      { content: 'TOTAL', colSpan: 3, styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: formatRupiah(summary.totalBill), styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: formatRupiah(summary.individualPaid), styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: summary.remainingBill === 0 ? 'LUNAS' : formatRupiah(summary.remainingBill), styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: '', styles: {} },
+    ]],
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: 'bold', cellPadding: 2.5 },
+    bodyStyles: { fontSize: 7.5, cellPadding: 2 },
+    footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontSize: 8, fontStyle: 'bold', cellPadding: 2.5 },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    tableLineColor: [226, 232, 240],
+    tableLineWidth: 0.2,
+  });
+
+  // ── TABEL SETORAN KOORDINATOR ────────────────────────────────────────────────
+  const afterJamaahY = (doc as any).lastAutoTable ? (doc as any).lastAutoTable.finalY : y + 60;
+  let y2 = afterJamaahY + 7;
+  if (y2 > 250) { doc.addPage(); y2 = 15; }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('RIWAYAT SETORAN KOORDINATOR', marginL, y2);
+  y2 += 2;
+
+  if (coordinatorPayments.length === 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.5);
+    doc.setTextColor(148, 163, 184);
+    doc.text('Belum ada setoran koordinator yang tercatat.', marginL, y2 + 7);
+  } else {
+    autoTable(doc, {
+      startY: y2,
+      margin: { left: marginL, right: marginR },
+      head: [[
+        { content: 'No', styles: { halign: 'center', cellWidth: 8 } },
+        { content: 'Tanggal', styles: { cellWidth: 28 } },
+        { content: 'Koordinator', styles: { cellWidth: 42 } },
+        { content: 'Nominal', styles: { halign: 'right', cellWidth: 32 } },
+        { content: 'Metode', styles: { cellWidth: 25 } },
+        { content: 'No. Ref', styles: { cellWidth: 30 } },
+        { content: 'Penerima', styles: { cellWidth: 30 } },
+      ]],
+      body: coordinatorPayments.map(function(p, idx) {
+        return [
+          { content: String(idx + 1), styles: { halign: 'center' } },
+          { content: formatDateId(p.date) },
+          { content: p.coordinator_name || rombongan.coordinator_name || 'Koordinator' },
+          { content: formatRupiah(p.amount), styles: { halign: 'right', textColor: p.status === 'cancelled' ? [148, 163, 184] : [5, 150, 105], fontStyle: p.status === 'cancelled' ? 'italic' : 'bold' } },
+          { content: p.payment_method },
+          { content: p.reference_number || '-' },
+          { content: p.receiver_name || 'Bendahara' },
+        ];
+      }),
+      foot: [[
+        { content: 'TOTAL SETORAN KOORDINATOR', colSpan: 3, styles: { halign: 'right', fontStyle: 'bold' } },
+        { content: formatRupiah(summary.coordinatorPaid), styles: { halign: 'right', fontStyle: 'bold', textColor: [5, 150, 105] } },
+        { content: '', colSpan: 3, styles: {} },
+      ]],
+      headStyles: { fillColor: [15, 118, 110], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: 'bold', cellPadding: 2.5 },
+      bodyStyles: { fontSize: 7.5, cellPadding: 2 },
+      footStyles: { fillColor: [240, 253, 250], textColor: [15, 118, 110], fontSize: 8, fontStyle: 'bold', cellPadding: 2.5 },
+      alternateRowStyles: { fillColor: [240, 253, 250] },
+      tableLineColor: [209, 250, 229],
+      tableLineWidth: 0.2,
+    });
+  }
+
+  // ── FOOTER ───────────────────────────────────────────────────────────────────
+  const finalY = (doc as any).lastAutoTable ? (doc as any).lastAutoTable.finalY : y2 + 40;
+  let yFoot = finalY + 10;
+  if (yFoot > 270) { doc.addPage(); yFoot = 20; }
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(marginL, yFoot, pageW - marginR, yFoot);
+  yFoot += 5;
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(
+    "Dokumen ini digenerate otomatis dari Sistem Informasi Ziarah Akbar 2027 \u2014 Al-Qur'aniyyah \u2022 " + printDate,
+    pageW / 2, yFoot, { align: 'center' }
+  );
+
+  const fileName = 'Rincian_Pembayaran_' + rombongan.id + '_' + rombongan.name.replace(/[^a-zA-Z0-9]/g, '_') + '.pdf';
+  doc.save(fileName);
 }
